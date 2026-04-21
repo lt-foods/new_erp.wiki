@@ -1,7 +1,7 @@
 # LIFF 前端（顧客端網頁）
 
 > **定位**：顧客端在 LINE 內開啟的網頁應用、取代原生 APP（P2+ 前）
-> **狀態**：PRD v0.1 draft、Open Questions 14 題待答
+> **狀態**：PRD v0.1 完成、Open Questions **14/14 ✅**
 
 ## 📄 詳細文件
 
@@ -72,22 +72,24 @@ graph LR
 - GDPR 手動處理（會員 Q13）
 - **P2+ 原生 APP** 推出時、LIFF 保留 vs 停用待議
 
-## Open Questions（14 題待答）
+## 關鍵決策摘要（14/14 ✅）
 
-- Q1 LIFF 申請方（總部 or 加盟店）
-- Q2 手機 OTP 驗證 v1？
-- Q3 Session 機制
-- Q4 LIFF size
-- Q5 新會員欄位
-- Q6 忘記手機自助更換
-- Q7 主畫面訂單顯示筆數
-- Q8 歷史訂單保留期限
-- Q9 LIFF URL 欄位位置
-- Q10 HMAC secret 儲存
-- Q11 社群 channel 對應
-- Q12 未來 LIFF 下單？
-- Q13 多語系
-- Q14 P2+ APP 推出後 LIFF 去留
+| 題 | 決定 |
+|---|---|
+| Q1 LIFF 申請方 | **總部一次申請、全店共用**（URL 帶 store_id）|
+| Q2 手機 OTP | v1 不做、P1 再加 |
+| Q3 Session 機制 | **Supabase Auth cookie + JWT**（RLS 原生整合）|
+| Q4 LIFF size | full（全螢幕）|
+| Q5 新會員欄位 | 手機 + 姓氏 + 生日（3 欄最小必要）|
+| Q6 忘記手機 | 不可自助、需到門市 |
+| Q7 主畫面訂單筆數 | 3 筆 + 看更多連結 |
+| Q8 歷史訂單 UI 保留 | **6 個月**（底層 7 年）|
+| Q9 LIFF URL 欄位 | `tenant_settings.liff_url` 單一值 |
+| Q10 HMAC secret | **Supabase Vault**（v1 直接上）|
+| Q11 社群 channel | 新增 `locations.line_community_channel_id` 單值 |
+| Q12 LIFF 下單 | 架構預留、v1 不做（P2+ 跟 APP 同步）|
+| Q13 多語系 | v1 中文、P1 評估 |
+| Q14 APP 推出後 LIFF | **雙軌保留**（顧客可選擇）|
 
 ## 關聯 Issues
 

@@ -23,7 +23,7 @@
 - [訂單取貨模組](訂單取貨模組) — **PRD v0.1 + Open Questions 16/16 ✅**（待建 DB schema）
 - [通知模組](通知模組) — **PRD v0.2 完成** ✅（加盟店模式、每店獨立 OA、3 種通知模式可選）
 - [應付帳款模組](應付帳款模組) — 採購結帳後的財務管理
-- [LIFF 前端](LIFF前端) — **PRD v0.1 已建** 🟡 Open Questions 14 題待答
+- [LIFF 前端](LIFF前端) — **PRD v0.1 + 14/14 Q&A ✅**（P1 實作另案 repo `new_erp_liff`）
 
 ---
 
