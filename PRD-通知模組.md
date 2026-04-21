@@ -89,9 +89,11 @@ tags: [PRD, ERP, 通知, Notification, LINE, OA]
 | `pickup_ready` | 顧客 | 訂單到店（`goods_receipt` 綁定 `customer_order`）| 立即 | 09:00–21:00 |
 | `pickup_reminder` | 顧客 | 定時掃描（到期前 1 天）| 每日 job | 09:00–21:00 |
 | `pickup_overdue` | 顧客 | 定時掃描（超過取貨期限）| 每日 job | **隨時** |
-| `store_new_order` | 店長 | `customer_order.status = confirmed` | 立即 | 全天 |
-| `store_expiry_alert` | 店長 | 定時掃描（`stock_lots` 臨過期）| 每日晨 | 全天 |
 | `store_pickup_overdue` | 店長 | 同 `pickup_overdue` 觸發點 | 每日 job | 全天 |
+
+> **已移除事件**：
+> - `store_new_order`（Q7）— 團購店顧客 `+N` 留言下單、到貨前店長做不了事
+> - `store_expiry_alert`（Q8）— 團購店多為短期預購模式、不存大量庫存、無效期警示需求
 
 ### 6.2 取貨期限
 - [x] 預設 **5 天**（可由總部 `tenant_config` 覆寫）
@@ -197,9 +199,9 @@ notification_monthly_reports       ← 物化
 
 ## 10. 整合點
 
-- **訂單 / 取貨模組**（上游，待建）：觸發 `pickup_ready` / `pickup_overdue` / `store_new_order`
+- **訂單 / 取貨模組**（上游，待建）：觸發 `pickup_ready` / `pickup_reminder` / `pickup_overdue` / `store_pickup_overdue`
 - **採購 / 收貨模組**（上游）：`goods_receipts.received_at` → 起算取貨期限
-- **庫存模組**（上游）：`stock_lots.expiry_date` 臨近 → 觸發 `store_expiry_alert`
+- ~~**庫存模組**（上游）：`stock_lots.expiry_date` 臨近 → 觸發 `store_expiry_alert`~~（Q8 取消）
 - **會員模組**（被讀）：解出顧客 `line_user_id`（`member_cards.line_user_id` 或 LIFF 綁定表）
 - **LIFF 前端**（另案）：若未來開 opt-out 頁面會來呼叫本模組 API
 - **LINE OA / Messaging API**（外部）：實際送達管道
@@ -221,58 +223,214 @@ notification_monthly_reports       ← 物化
 
 > 需使用者確認後才進 v0.2。
 
-- [ ] **Q1 訊息語氣 / 情感風格**：友善 / 商務 / 俏皮？影響所有預設範本撰寫
+- [x] **Q1 訊息語氣 / 情感風格**：→ **總部預設商務正式（B）、各店可自行編輯覆寫**。（2026-04-21）
 
-- [ ] **Q2 顧客 `line_user_id` 綁定策略**：
-  - A. 首次下單掃 LINE OA QR → 自動綁 `member_id`（需 LIFF）
-  - B. 人工登打訂單時一併輸入（實務困難，店員看不到顧客 LINE ID）
-  - C. 先靠手機號查會員、找不到就不發
-  - → v1 採哪個？
+  **實作**：
+  - `notification_templates` where `scope='tenant'` → 撰寫商務正式範本（總部預設）
+  - 店長在後台可建 `scope='store', scope_id=<store_id>` 覆寫版（PRD §6.3 已規劃範本雙層）
+  - 範本編輯權限：總部可改所有、店長僅改本店
 
-- [ ] **Q3 無 `line_user_id` 的顧客怎麼辦**：
-  - A. 系統跳過、直接列入失敗清單
-  - B. Worker 每日重試一次（等顧客綁 LINE OA）
-  - C. 通知店長改發簡訊（但 5-1 已決不做備援）
-  - → 建議 A
+  **範本範例（預設商務正式）**：
+  ```
+  親愛的客戶您好，
+  您訂購的商品已到店，請依下列資訊辦理取貨：
+  訂單編號：{{order_no}}
+  商品：{{order_items}}
+  取貨期限：{{pickup_deadline}}
+  取貨地點：{{store_name}}（{{store_address}}）
+  聯絡電話：{{store_phone}}
+  感謝您的支持。
+  ```
 
-- [ ] **Q4 `pickup_reminder` 的「到期前 1 天」掃描策略**：
-  - A. 固定每日 09:00 掃一次，合格的全部發
-  - B. 精準在 24h 前（到貨 04/21 15:00 → 提醒 04/25 15:00）
-  - → A 簡單、B 使用者體驗好；建議 A
+  店家若有特定客群風格（友善 / 俏皮）→ 自行覆寫本店範本。
 
-- [ ] **Q5 店長群組 `line_group_id` 管理**：
-  - 一店一群 vs 一店多群？
-  - 總部 LINE OA bot 加入群組取得 `group_id` 的 SOP 待定
-  - 店長離職 → 群組帳號要交接 or 重綁
+- [x] **Q2 顧客 `line_user_id` 綁定策略**：→ **A LIFF 自綁為主 + 手動補綁備援**。（2026-04-21）
 
-- [ ] **Q6 範本變數隱私**：
-  - 顧客姓名 / 訂單編號 / 商品明細代入前要不要遮罩？
-  - 群組通知若含顧客手機 → 隱私問題，建議強制遮罩
+  **主流程 A**（顧客自助）：
+  ```
+  顧客掃 OA QR 加好友
+  → OA webhook 取 line_user_id + 回「請點連結完成綁定」
+  → 顧客點 → LIFF 開啟
+  → LIFF 取當前 user_id + 請輸入手機
+  → 系統查 members.phone_hash
+      ├ 找到 → 綁 line_user_id 到會員
+      └ 沒有 → 申辦新會員（手機 + 姓氏）+ 綁定
+  ```
 
-- [ ] **Q7 `store_new_order` 合流策略**：
-  - 每筆訂單即時發 vs 每 N 分鐘彙整一條「新訂單 X 筆」？
-  - pilot 一天 200 單可能刷屏 → 建議彙整或加節流
+  **備援 手動綁定**（小幫手後台）：
+  - 情境：顧客已加 OA 但不會用 LIFF / LIFF 綁定失敗 / 小幫手服務臨櫃顧客
+  - 後台「會員綁定」頁面：
+    - 從 OA Messaging API `GET /v2/bot/followers/ids` 取得所有好友 user_id 清單
+    - 對每個未綁 user_id 顯示在「待綁定」區
+    - 小幫手選一個 user_id → 搜尋會員（手機 / 姓名）→ 確認綁定
+  - 或者：直接貼上 user_id（從 OA 後台 console 複製）+ 選會員
+  - 權限：小幫手 / 店長以上
 
-- [ ] **Q8 `store_expiry_alert` 合流策略**：
-  - 每日 08:00 彙整一條（列全店臨期 SKU）vs 每個 lot 一則？
-  - 建議前者
+  **v0.2 schema 確認**：`members.line_user_id TEXT UNIQUE`（會員模組 P1 已規劃、v0.2 納入）
 
-- [ ] **Q9 重發限制**：
-  - 店長重發無上限？或最多 N 次？
-  - 同一則冷卻時間（10 分鐘內不能重複重發）
+- [x] **Q3 無 `line_user_id` 的顧客處理**：→ **A 直接列失敗清單**。（2026-04-21）
 
-- [ ] **Q10 跨時段延遲的精確行為**：
-  - 晚 21:05 產生的顧客通知 → 延到隔天 09:00
-  - 若隔天是假日且門市休 → 繼續延？還是發？
-  - 延遲期間取貨期限如何計算（`received_at` 錨點不變？）
+  **流程**：
+  - 發送時發現 `members.line_user_id IS NULL` → `notification_logs.status = 'blocked'`、`error_code = 'NO_LINE_USER_ID'`
+  - 進入失敗清單 UI（店長本店 / 總部全部）
+  - 店長人工處理：電聯 / 現場提醒 / LINE 社群留言 @ 他 / 手動標記「已電聯」
+  - 顧客下次若加 OA + LIFF 綁定 → 未來通知自動恢復
 
-- [ ] **Q11 失敗清單保留期限**：
-  - 店長沒處理的失敗列保留多久？建議 90 天後 archive（ledger 保留、UI 不再顯示）
+  **不做**：Worker 每日重試（Q5-1 決不重試、避免封鎖用戶疲勞轟炸）
 
-- [ ] **Q12 LINE OA 月推播額度與成本**：
-  - LINE OA 免費方案每月 500 則；超量需升級付費
-  - 100 店 × 每店 300 單 / 月 × 平均 3 通知 ≈ 9 萬則 → 需升級方案成本預估
-  - 建議：先取得 LINE OA 現況、評估月成本
+- [x] **Q4 `pickup_reminder` 掃描策略**：→ **A 每日 09:00 批次掃**。（2026-04-21）
+
+  **實作**：
+  - pg_cron / Edge Function scheduled：每日 09:00 跑
+  - 掃：`customer_orders.pickup_deadline_at::date = CURRENT_DATE + 1`（明天到期）
+  - 篩選 `status IN ('ready', 'partially_ready')` 且尚未發送過 `pickup_reminder`
+  - 對每筆觸發 `rpc_enqueue_notification('pickup_reminder', ...)`
+  - 簡單、cron 除錯容易、符合 Quiet hours 起點
+
+- [x] **Q5 店長群組 `line_group_id` 管理**：→ **一店一群 + OA bot join event 抓 ID + LINE 內換管理員**。（2026-04-21）
+
+  **規則**：
+  - **一店一群**：每門市一個「{店名} 店務通知」群組
+    - 店長、代班店長、副店長都在群內
+    - OA bot 加入群組 → 有權發訊息
+    - `locations.line_group_id` 儲存對應群組 ID
+
+  **SOP（新門市上線）**：
+  1. 總部或店長在 LINE 建新群組「{店名} 店務通知」
+  2. 邀請 OA bot 加入
+  3. Bot webhook 收到 `join` event → 寫入 `line_oa_webhooks` 表（含 `group_id`、時間戳）
+  4. 總部後台「待綁定群組」清單顯示 → 管理員選該 group 對應的 store → `UPDATE locations SET line_group_id = <group_id>`
+  5. 啟用後該店所有 store_* 通知都發此群組
+
+  **店長離職**：
+  - 群組本身**不動**、bot 權限**不動**
+  - LINE 內部將群組管理員轉移給新店長（LINE 內建功能）
+  - 系統端無需任何處理
+
+  **v0.2 schema 變動**：
+  ```sql
+  ALTER TABLE locations ADD COLUMN line_group_id TEXT;
+  CREATE TABLE line_oa_webhooks (
+    id BIGSERIAL PRIMARY KEY,
+    event_type TEXT NOT NULL,   -- 'follow' / 'unfollow' / 'join' / 'leave' / 'message' / ...
+    source_type TEXT,           -- 'user' / 'group' / 'room'
+    source_id TEXT,             -- user_id / group_id / room_id
+    payload JSONB,
+    resolved_store_id BIGINT,   -- 若 group 已綁 store
+    created_at TIMESTAMPTZ DEFAULT NOW()
+  );
+  ```
+
+- [x] **Q6 範本變數隱私**：→ **依通道分層：個人 OA 明文、群組強制 PII 遮罩**。（2026-04-21）
+
+  | 變數 | 顧客 OA（個人） | 店長群組 |
+  |---|---|---|
+  | `{{customer_name}}` | 完整（王小明）| 遮罩（王 * 明）|
+  | `{{customer_phone}}` | 完整 | 遮罩（0912-***-678）|
+  | `{{customer_email}}` | 完整 | 遮罩（a***@x.com）|
+  | `{{order_no}}` | 完整 | 完整（識別用，無隱私）|
+  | `{{order_items}}` | 完整 | 完整（商品名無隱私）|
+  | `{{pickup_deadline}}`, `{{store_name}}`, `{{store_address}}` | 完整 | 完整 |
+
+  **實作**：
+  - 範本渲染函式 `render_template(template, vars, channel_scope)` 依 `channel_scope` 決定是否 mask
+  - `channel_scope`: `customer_oa`（個人）/ `store_group`（群組）
+  - mask 邏輯同會員模組 Q12（`王 * 明` 保留頭尾）
+  - 渲染完成的文字存 `notification_logs.rendered_text`（含 PII 狀態，稽核用、加密）
+
+- [x] **Q7 `store_new_order` 合流策略**：→ **事件取消、不做此通知**。（2026-04-21）
+
+  **業態理由**：團購店顧客透過 LINE 社群 `+N` 留言下單 → 小幫手登打進系統；到貨前店長做不了事，即時新訂單通知無實質價值。
+  - §6.1 事件清單**移除** `store_new_order`
+  - §10 整合點同步更新
+  - 店長仍可從後台 dashboard 看即時訂單狀態（若需要）
+
+- [x] **Q8 `store_expiry_alert` 合流策略**：→ **事件取消、不做此通知**。（2026-04-21）
+
+  **業態理由**：團購店採短期預購模式、不存大量庫存（採購 → 配送 → 取貨週期短）、無臨期警示實質需求。若未來轉型為「常態備貨」模式、再加回此事件。
+  - §6.1 事件清單**移除** `store_expiry_alert`
+  - §10 整合點同步更新
+
+- [x] **Q9 重發限制**：→ **每筆最多 3 次 + 每次冷卻 10 分鐘**。（2026-04-21）
+
+  **規則**：
+  - **次數上限**：同一 `notification_logs` 最多可重發 **3 次**（總共 4 次嘗試 = 1 原始 + 3 重發）
+  - **冷卻時間**：兩次重發之間至少間隔 **10 分鐘**（避免誤點連發）
+  - 超過上限 → UI「重發」按鈕 disable、顯示「已達上限、請電聯顧客」
+  - 冷卻期間 → 按鈕顯示倒數 `剩餘 X 分鐘`
+  - 重發每次走新 `notification_logs` row（保留稽核）、原 failed row 不動
+
+  **schema 擴充**：
+  ```sql
+  ALTER TABLE notification_logs
+    ADD COLUMN resend_of BIGINT REFERENCES notification_logs(id), -- 重發自哪筆
+    ADD COLUMN resend_count INTEGER NOT NULL DEFAULT 0;            -- 總重發次數（原始紀錄累計）
+  ```
+
+  兩個閾值可於 `tenant_settings` 調整：`notification_resend_max` / `notification_resend_cooldown_minutes`。
+
+- [x] **Q10 跨時段延遲的精確行為**：→ **延到下個營業日 09:00 + 取貨期限順延**。（2026-04-21）
+
+  **子題 1 決定（B）**：
+  - 延遲通知發送時不只等 quiet hours 結束、還要考慮門市營業日
+  - `locations` 新增 `business_days` + `holidays` 欄位
+  - 實際 `scheduled_at` = 下一個「營業日的 09:00」
+
+  **子題 2 決定（Y）**：
+  - 通知被延遲 N 小時 → 取貨期限 `pickup_deadline_at` 也順延 N 小時
+  - 保證顧客實際收到通知後仍有**完整**的取貨天數
+
+  **v0.2 schema 變動**：
+  ```sql
+  ALTER TABLE locations
+    ADD COLUMN business_days SMALLINT[]
+      DEFAULT '{1,2,3,4,5,6,7}',       -- 1=週一 ... 7=週日 預設全年無休
+    ADD COLUMN holidays DATE[]
+      DEFAULT '{}';                     -- 特殊休息日（農曆年、老闆公休）
+
+  ALTER TABLE notification_logs
+    ADD COLUMN deferred_minutes INTEGER DEFAULT 0;  -- 延遲了多久
+  ```
+
+  **邏輯**：
+  1. 產生通知 → 檢查目前時間是否在顧客 quiet hours 內（21:00-09:00）
+  2. 若是 → 計算「下一個營業日的 09:00」：
+     - 從明天開始尋找、跳過 `holidays` 和非 `business_days`
+     - 找到符合的日期 → `scheduled_at = 該日 09:00`
+     - 計算 `deferred_minutes = scheduled_at - NOW()`（分鐘數）
+  3. 發送時一併更新 `customer_orders.pickup_deadline_at += deferred_minutes`
+  4. 寫 audit log（顧客可主張「我有少天、請客服查」）
+
+  **UI**：顧客在 LIFF 看訂單時，若有被延遲、顯示「原期限 X、因通知延遲調整為 Y」
+
+- [x] **Q11 失敗清單保留期限**：→ **90 天**。（2026-04-21）
+
+  **規則**：
+  - **UI 顯示**：90 天內的失敗件（店長可點「標記已電聯」/「加備註」）
+  - **Ledger 保留**：`notification_logs` 永久不刪（7 年稽核需求、同其他模組）
+  - 90 天後自動 archive → UI 失敗清單不顯示、但歷史查詢 API 仍可撈到
+  - 實作：查詢加 `AND created_at > NOW() - INTERVAL '90 days'`
+  - `tenant_settings.notification_failure_ui_retention_days DEFAULT 90` 可調
+
+- [x] **Q12 LINE OA 月推播額度與成本**：→ **Pilot 實測後再決定方案（不鎖定）**。（2026-04-21）
+
+  **量估算（三情境，供參考）**：
+  | 情境 | 月推播量 | 最佳方案 | 月成本 |
+  |---|---|---|---|
+  | 保守 | 2 萬則（100 店 × 100 單 × 2 通知）| Stack | NT$ 1,800 |
+  | 中等 | 9 萬則（100 店 × 300 單 × 3 通知）| Stack + 超量 | ~NT$ 11,550 |
+  | 積極 | 24 萬則（100 店 × 600 單 × 4 通知）| Stack + 超量 | ~NT$ 31,600 |
+
+  **決策**：
+  - **不在 v0.1 鎖定方案**（使用者 2026-04-21 要「再看看怎麼付費」）
+  - 先從免費方案開始、或沿用現有方案
+  - Pilot 階段累積真實用量、2~3 個月後依實際數據選方案
+  - 可能選項：保持免費超量付費、升級 Light / Stack、企業方案議價、合流優化（減少推播數）
+
+  **必做追蹤**：
+  - 月成本 dashboard 即時監控（§11 已規劃）
+  - 超量警示：接近月度配額時提前通報老闆
+  - 以上追蹤納入新 issue（catalyzed）
 
 ---
 
