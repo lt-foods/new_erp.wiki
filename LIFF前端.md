@@ -1,56 +1,98 @@
-# LIFF 前端（另案）
+# LIFF 前端（顧客端網頁）
 
-> **狀態**：🚧 **待建立 PRD** — 另案開發
-> **優先序**：P1（Phase 3 訂單流程完整時做）
+> **定位**：顧客端在 LINE 內開啟的網頁應用、取代原生 APP（P2+ 前）
+> **狀態**：PRD v0.1 draft、Open Questions 14 題待答
 
-## 定位
+## 📄 詳細文件
 
-**LIFF = LINE Front-end Framework**：在 LINE 內開啟的網頁應用（透過 LINE 官方帳號進入）。
+- **[PRD-LIFF前端](PRD-LIFF前端)** — 完整規格
 
-顧客端功能集中地，取代原生 APP：
+## 核心架構
 
-## 功能範圍
+**加盟店模式設計**：同一個 LIFF channel 被 100+ 家加盟店 OA 共用、用 URL query 區分 store
 
-### 會員中心
-- 會員卡**動態 QR**（60s 刷新、HMAC 簽章）
-- 點數 / 儲值金餘額 + 流水
-- 會員等級 + 升等進度
-- 個人資料維護（手機 / 姓名 / 生日）
+```
+顧客加 A 店 OA → OA 推 LIFF 連結
+  ↓ https://liff.line.me/{LIFF_ID}?store=a_store_id
+LIFF 網頁取 line_user_id + URL 的 store_id
+  ↓ POST /liff-session Edge Function
+後端驗 ID Token + 查 member_line_bindings → 發 Supabase JWT
+  ↓ LIFF 帶 JWT 呼叫 Supabase API
+RLS 隔離：顧客只看自己 × 該店資料
+```
 
-### 訂單查詢
-- 我的團購訂單清單
-- 訂單詳情 + 取貨資訊
-- 取貨完成確認（掃 QR）
+## v1 功能
 
-### 社群暱稱綁定
-- 首次進 LIFF → 綁定社群暱稱 ↔ 會員
-- 後續系統自動對應「涂003886」→ member_id 123
+- 🆔 **會員 QR** — 動態 60 秒刷新、HMAC 簽章（店員 POS 掃）
+- 💰 **餘額** — 點數 + 儲值金即時顯示（該店獨立帳戶）
+- 📦 **訂單查詢** — 進行中 + 歷史 3 個月
+- 🔗 **社群暱稱綁定** — 自助寫入 `customer_line_aliases`
+- 👤 **個人資料** — 改姓名 / Email / 生日（手機不可改）
+- 📜 **流水** — 點數 / 儲值金歷史
+- 📮 **GDPR 刪除請求** — 提交、總部手動處理
 
-### 推播接收
-- LINE OA 推播：取貨通知、點數到期、生日祝賀
-- LIFF 內 in-app notification
+## v1 **不做**
 
-## 技術架構
+- ❌ 下單（仍走 LINE 社群 `+N`；P2+ 原生 APP 再談）
+- ❌ 儲值金加值 / 點數折抵操作（門市端處理）
+- ❌ 促銷 / 行銷頁
+- ❌ 即時客服
+- ❌ 商品目錄瀏覽
+- ❌ 多語系
+
+## 核心整合點
 
 ```mermaid
 graph LR
-    U[顧客手機 LINE] -->|掃 OA QR / 點連結| LIFF[LIFF 網頁]
-    LIFF -->|Supabase client| API[Supabase API]
-    API -->|RLS / RPC| DB[Postgres]
-    OA[LINE OA] -->|Messaging API| U
-    EF[Edge Function] -->|webhook| OA
+    C[顧客 LINE] -->|LIFF| L[LIFF 網頁]
+    L -->|ID Token| E[Edge Function<br/>liff-session]
+    E -->|Supabase JWT| L
+    L -->|RPC / REST| S[Supabase]
+    S --> M[會員模組<br/>member_line_bindings]
+    S --> O[訂單模組<br/>customer_orders]
+    S --> P[商品模組<br/>prices / SKU]
+    S --> N[通知模組<br/>notification_logs]
 ```
 
-## 開發獨立性
+## 關鍵技術決策
 
-- **另案 repo**：建議獨立開發、獨立部署（例：`new_erp_liff` repo）
-- **技術選型**：Next.js / React + LIFF SDK + Supabase client
-- **認證**：LIFF `ID Token` → 換取 Supabase session（可能走 Edge Function 中介）
+- **框架**：Next.js 14+ / React 18 / Tailwind / shadcn-ui
+- **LIFF SDK**：`@line/liff` 官方
+- **QR**：`qrcode` npm
+- **獨立 repo**：`new_erp_liff`（跟 ERP 主庫分離）
+- **部署**：Vercel / Netlify
+- **認證**：LIFF ID Token → Edge Function 驗 → Supabase JWT
+
+## 吸收的決策（跨模組）
+
+- 加盟店模式（LIFF 共用 + URL store_id）
+- 會員分店獨立（`member_id` 不同店不同）
+- 動態 QR 60s + HMAC（會員 Q3/Q11）
+- 不做下單 v1（訂單模組 Non-Goals）
+- GDPR 手動處理（會員 Q13）
+- **P2+ 原生 APP** 推出時、LIFF 保留 vs 停用待議
+
+## Open Questions（14 題待答）
+
+- Q1 LIFF 申請方（總部 or 加盟店）
+- Q2 手機 OTP 驗證 v1？
+- Q3 Session 機制
+- Q4 LIFF size
+- Q5 新會員欄位
+- Q6 忘記手機自助更換
+- Q7 主畫面訂單顯示筆數
+- Q8 歷史訂單保留期限
+- Q9 LIFF URL 欄位位置
+- Q10 HMAC secret 儲存
+- Q11 社群 channel 對應
+- Q12 未來 LIFF 下單？
+- Q13 多語系
+- Q14 P2+ APP 推出後 LIFF 去留
 
 ## 關聯 Issues
 
-- [#19 建立 LIFF 前端 PRD](https://github.com/www161616/new_erp/issues/19)
-- [#22 LIFF QR HMAC 驗證 spike](https://github.com/www161616/new_erp/issues/22)
+- [#19 建立 LIFF 前端規格 PRD](https://github.com/www161616/new_erp/issues/19)
+- [#22 LIFF QR HMAC 驗證 Spike](https://github.com/www161616/new_erp/issues/22)
 - [所有 module:liff issues](https://github.com/www161616/new_erp/issues?q=is%3Aissue+label%3Amodule%3Aliff)
 
 ---
