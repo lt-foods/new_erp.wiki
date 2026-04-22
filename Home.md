@@ -1,29 +1,35 @@
 # new_erp — 團購店 ERP
 
-> **業態**：團購店 / **規模**：總倉 1 + 門市 100 + SKU 15,000
-> **狀態**：v0.1 設計階段（PRD + DB schema 完成，實作尚未開始）
+> **業態**：團購店（加盟店模式）/ **規模**：總倉 1 + 加盟店 100 + SKU 15,000
+> **狀態**：**v0.2 schema 已部署到 Supabase dev**（~96 tables）— PRD / schema 階段完成、pilot 實作待啟動
 
 ---
 
 ## 快速導覽
 
-### 📦 模組文件
+### 📦 模組文件（v0.1 + v0.2 addendum）
 
-| 模組 | 總覽 | PRD | DB 設計 | Open Questions |
+| 模組 | 總覽 | PRD v0.1 | v0.2 Addendum | DB / Schema |
 |---|---|---|---|---|
-| **商品** | [商品模組](商品模組) | [PRD](PRD-商品模組) | [DB](DB-商品模組) | 13/13 ✅ |
-| **會員** | [會員模組](會員模組) | [PRD](PRD-會員模組) | [DB](DB-會員模組) | 16/16 ✅ |
-| **庫存** | [庫存模組](庫存模組) | [PRD](PRD-庫存模組) | [DB](DB-庫存模組) | 8/8 ✅ |
-| **採購** | [採購模組](採購模組) | [PRD](PRD-採購模組) | [DB](DB-進貨模組) | 10/10 ✅ |
-| **銷售** | [銷售模組](銷售模組) | [PRD](PRD-銷售模組) | [DB](DB-銷售模組) | 12/12 ✅ |
-| **條碼** | — | [PRD](PRD-條碼模組)（已併入商品）| — | — |
+| **商品** | [商品模組](商品模組) | [PRD](PRD-商品模組) | — | [DB](DB-商品模組) |
+| **會員** | [會員模組](會員模組) | [PRD](PRD-會員模組) | — | [DB](DB-會員模組) |
+| **庫存** | [庫存模組](庫存模組) | [PRD](PRD-庫存模組) | [v0.2 addendum](https://github.com/www161616/new_erp/blob/main/docs/PRD-庫存模組-v0.2-addendum.md) ✅ | [DB](DB-庫存模組) |
+| **採購** | [採購模組](採購模組) | [PRD](PRD-採購模組) | [v0.2 addendum](https://github.com/www161616/new_erp/blob/main/docs/PRD-採購模組-v0.2-addendum.md) ✅ | [DB](DB-進貨模組) |
+| **銷售** | [銷售模組](銷售模組) | [PRD](PRD-銷售模組) | — | [DB](DB-銷售模組) |
+| **訂單取貨** | [訂單取貨模組](訂單取貨模組) | [PRD](PRD-訂單取貨模組) | [v0.2 addendum](https://github.com/www161616/new_erp/blob/main/docs/PRD-訂單取貨模組-v0.2-addendum.md) ✅ | [schema SQL](https://github.com/www161616/new_erp/blob/main/supabase/migrations/20260423120000_stores_order_schema.sql) |
+| **通知** | [通知模組](通知模組) | [PRD](PRD-通知模組) | — | — |
+| **應付帳款 / 零用金** | [應付帳款 / 零用金](應付帳款模組) | — | [PRD v0.2（新 module）](https://github.com/www161616/new_erp/blob/main/docs/PRD-應付帳款零用金-v0.2.md) ✅ | — |
+| **供應商整合** | [供應商整合](供應商整合模組) | — | [PRD v0.2（新 module）](https://github.com/www161616/new_erp/blob/main/docs/PRD-供應商整合-v0.2.md) ✅ | — |
+| **LIFF 前端** | [LIFF 前端](LIFF前端) | [PRD](PRD-LIFF前端) | — | — |
+| **條碼** | — | [PRD](PRD-條碼模組)（併入商品）| — | — |
 
-### 🚧 待建立模組
+### 🎯 v0.2 里程碑（2026-04-22 landed）
 
-- [訂單取貨模組](訂單取貨模組) — **PRD v0.1 + Open Questions 16/16 ✅**（待建 DB schema）
-- [通知模組](通知模組) — **PRD v0.2 完成** ✅（加盟店模式、每店獨立 OA、3 種通知模式可選）
-- [應付帳款模組](應付帳款模組) — 採購結帳後的財務管理
-- [LIFF 前端](LIFF前端) — **PRD v0.1 + 14/14 Q&A ✅**（P1 實作另案 repo `new_erp_liff`）
+- ✅ **lt-erp feature audit 完成** — 確認 UX 對齊原則（資料層 new_erp / UX 層 lt-erp）
+- ✅ **5 份 v0.2 PRD addendum 完成**（訂單取貨 / 庫存 / 採購 + 供應商整合 / 應付帳款零用金 兩個新 module）
+- ✅ **Q1-Q5 scope decisions** — [決策 SSOT](https://github.com/www161616/new_erp/blob/main/docs/decisions/2026-04-22-v0.2-scope-decisions.md)
+- ✅ **6 migrations 推 Supabase dev**（+40 tables：picking_waves 3 / demand-aid-settlement 7 / purchase-review-arrival 2 + ALTER / xiaolan 6 / ap-petty-expense 8 + v0.1.1 backfill 12）
+- ⏳ **PR [#100](https://github.com/www161616/new_erp/pull/100)** merge 後 staging 同步
 
 ---
 
@@ -112,17 +118,18 @@ graph TD
 
 ## 開發現況
 
-- **設計文件**：[docs/](https://github.com/www161616/new_erp/tree/main/docs) 共 12 份
-- **SQL schemas**：[docs/sql/](https://github.com/www161616/new_erp/tree/main/docs/sql) 5 份
-- **Issues**：[54 個開放中](https://github.com/www161616/new_erp/issues)
-- **Milestones**：[6 個 phase](https://github.com/www161616/new_erp/milestones)
-- **技術棧**：PostgreSQL 15+ / Supabase（auto-gen + RPC + RLS + Edge Functions）
+- **設計文件**：[docs/](https://github.com/www161616/new_erp/tree/main/docs) — v0.1 PRD × 8 + v0.2 addendum × 3 + 新 module PRD × 2
+- **Migrations**：[supabase/migrations/](https://github.com/www161616/new_erp/tree/main/supabase/migrations) 6 份（initial 56 tables + v0.2 +40 tables）
+- **決策 SSOT**：[docs/decisions/](https://github.com/www161616/new_erp/tree/main/docs/decisions)
+- **Issues**：[open](https://github.com/www161616/new_erp/issues)
+- **技術棧**：PostgreSQL 15+ / Supabase（auto-gen + RPC + RLS + Edge Functions）+ Next.js / Tailwind / shadcn-ui（前端待 scaffold）
 
 ---
 
-## 下一步
+## 下一步（2026-04-22 晚間更新）
 
-1. 完成銷售模組 Open Questions
-2. 建立訂單 / 通知 / 應付帳款 PRD
-3. 開始 v0.2 schema 變動（stock_lots、reserve RPC、年度到期 job…）
-4. Pilot 門市選定 + 全盤計劃
+1. **Merge PR [#100](https://github.com/www161616/new_erp/pull/100)** — v0.2 migrations 正式進 main
+2. **Phase 1 mockup**（pilot 必備 UX）— 開團總表 matrix / 揀貨波次 / 分店首頁
+3. **Seed `expense_categories`**（PRD #5 §10 留 placeholder、待會計師確認科目清單）
+4. **25 題 v0.2 open questions 批次清**（散在 5 份 addendum 的 §8 / §10）
+5. Pilot 門市選定（[#37](https://github.com/www161616/new_erp/issues/37)）
