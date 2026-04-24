@@ -1,7 +1,7 @@
 # new_erp — 團購店 ERP
 
 > **業態**：團購店（加盟店模式）/ **規模**：總倉 1 + 加盟店 100 + SKU 15,000
-> **狀態**：**v0.2 schema 已部署到 Supabase dev**（~96 tables）— PRD / schema 階段完成、pilot 實作待啟動
+> **狀態**：**v0.2 schema 已部署到 Supabase dev**（~96 tables）— PRD / schema 階段完成、admin pilot UI 開始（會員 / 商品 / **訂單 key 單 MVP-0** ✅）
 
 ---
 
