@@ -3,7 +3,7 @@
 > **業態**：團購店（加盟店模式）/ **規模**：總倉 1 + 加盟店 100 + SKU 15,000
 > **狀態**：**v0.2 schema 已部署到 Supabase dev**（~96 tables）— PRD / schema 階段完成、admin pilot UI 進行中
 >
-> **已上線**：會員 / 商品 / **訂單 key 單 MVP-0** ✅ / **採購端到端 (PR→PO→發送) ✅** / **撿貨累積 wave + 派貨 + 分店收貨 ✅** / **訂單明細物流 timeline + RPC 錯誤中文化** ✅ / **PR 兩種建單入口（A 針對團購 + B 全空白）** ✅（B 加列 UI 追 [#131](https://github.com/lt-foods/new_erp/issues/131)）/ **店間互動 Phase 5 — 訂單轉手 + 內部叫貨 + 總倉調度** ✅（[#132](https://github.com/lt-foods/new_erp/pull/132) [#133](https://github.com/lt-foods/new_erp/pull/133) [#134](https://github.com/lt-foods/new_erp/pull/134) [#135](https://github.com/lt-foods/new_erp/pull/135) merged、[#136](https://github.com/lt-foods/new_erp/pull/136) 為分店叫貨 mode open）
+> **已上線**：會員 / 商品 / **訂單 key 單 MVP-0** ✅ / **採購端到端 (PR→PO→發送) ✅** / **撿貨累積 wave + 派貨 + 分店收貨 ✅** / **訂單明細物流 timeline + RPC 錯誤中文化** ✅ / **PR 兩種建單入口（A 針對團購 + B 全空白）** ✅（B 加列 UI 追 [#131](https://github.com/lt-foods/new_erp/issues/131)）/ **店間互動 Phase 5 — 訂單轉手 + 內部叫貨 + 總倉調度** ✅（[#132](https://github.com/lt-foods/new_erp/pull/132) [#133](https://github.com/lt-foods/new_erp/pull/133) [#134](https://github.com/lt-foods/new_erp/pull/134) [#135](https://github.com/lt-foods/new_erp/pull/135) merged、[#136](https://github.com/lt-foods/new_erp/pull/136) 為分店叫貨 mode open）/ **儲值金 Phase A+B — admin 寫入 + 訂單抵扣 + 取貨整合 + 列印** ✅（[#188](https://github.com/lt-foods/new_erp/pull/188) merged、[#190](https://github.com/lt-foods/new_erp/pull/190) open；Phase C/D 排在 [#191](https://github.com/lt-foods/new_erp/issues/191) [#192](https://github.com/lt-foods/new_erp/issues/192)）/ **Order status 中央化 + DB CHECK 鎖死 + 應收四捨五入到 1 元** ✅（隨 PR #190）
 
 ---
 
