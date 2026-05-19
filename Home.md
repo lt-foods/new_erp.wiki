@@ -7,7 +7,7 @@
 
 > **已 merge 進 main（2026-05-18，待 migration 套用至 prod 才生效）**：刪除商品（軟刪除→停產，守門：上架中／有訂單不可刪）PR [#278](https://github.com/lt-foods/new_erp/pull/278) merged；刪除開團（草稿限定實體刪除，cascade + append-only trigger 收放）PR [#279](https://github.com/lt-foods/new_erp/pull/279) merged。migration `20260618000010_rpc_delete_product` / `20260618000020_rpc_delete_campaign` 套用 prod 後升級進「已上線 ✅」。
 
-> **已 merge 待部署**：員工管理頁「新增員工」（Edge Function `staff-create` + 一次性臨時密碼，解除 staff v1「不做邀請新員工」）PR [#286](https://github.com/lt-foods/new_erp/pull/286) **merged**；待 `supabase functions deploy staff-create` 生效（無 migration / 無新 secret）。詳見 [員工權限模組](員工權限模組)。
+> **已 merge 待部署**：員工管理頁「新增員工」（Edge Function `staff-create` + 一次性臨時密碼，解除 staff v1「不做邀請新員工」）PR [#286](https://github.com/lt-foods/new_erp/pull/286) **merged**；**修復** [#288](https://github.com/lt-foods/new_erp/pull/288)（config.toml `verify_jwt=false`，否則瀏覽器 CORS preflight 被擋報 "Failed to send a request to the Edge Function"）。merge #288 後 `supabase functions deploy staff-create` 重新部署才生效（無 migration / 無新 secret）。詳見 [員工權限模組](員工權限模組)。
 
 > **開發中 / 待 merge+套用 migration**：開團列表頁多選後「批次設定收單時間」（新 RPC `rpc_bulk_set_campaign_end_at`，同 tenant、僅 draft/open 可改、回傳變更筆數）PR [#287](https://github.com/lt-foods/new_erp/pull/287) open；merge 後貼 migration `20260618000040` 到 prod 才生效（無新表/enum）。
 
