@@ -7,6 +7,8 @@
 
 > **已 merge 進 main（2026-05-18，待 migration 套用至 prod 才生效）**：刪除商品（軟刪除→停產，守門：上架中／有訂單不可刪）PR [#278](https://github.com/lt-foods/new_erp/pull/278) merged；刪除開團（草稿限定實體刪除，cascade + append-only trigger 收放）PR [#279](https://github.com/lt-foods/new_erp/pull/279) merged。migration `20260618000010_rpc_delete_product` / `20260618000020_rpc_delete_campaign` 套用 prod 後升級進「已上線 ✅」。
 
+> **開發中 / 待 merge+部署**：員工管理頁可直接「新增員工」（Edge Function `staff-create` + 一次性臨時密碼，解除 staff v1「不做邀請新員工」限制）PR [#286](https://github.com/lt-foods/new_erp/pull/286) open；merge 後需 `supabase functions deploy staff-create` 才生效（無 migration、無新 secret）。詳見 [員工權限模組](員工權限模組)。
+
 ---
 
 ## 快速導覽
@@ -25,6 +27,7 @@
 | **應付帳款 / 零用金** | [應付帳款 / 零用金](應付帳款模組) | — | [PRD v0.2（新 module）](https://github.com/www161616/new_erp/blob/main/docs/PRD-應付帳款零用金-v0.2.md) ✅ | — |
 | **供應商整合** | [供應商整合](供應商整合模組) | — | [PRD v0.2（新 module）](https://github.com/www161616/new_erp/blob/main/docs/PRD-供應商整合-v0.2.md) ✅ | — |
 | **LIFF 前端** | [LIFF 前端](LIFF前端) | [PRD](PRD-LIFF前端) | — | — |
+| **員工權限** | [員工權限模組](員工權限模組) | — | — | [staff_permissions SQL](https://github.com/lt-foods/new_erp/blob/main/supabase/migrations/20260613000150_staff_permissions.sql) |
 | **條碼** | — | [PRD](PRD-條碼模組)（併入商品）| — | — |
 
 ### 🎯 v0.2 里程碑（2026-04-22 landed）
