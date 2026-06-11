@@ -13,6 +13,8 @@
 
 > **開發中 / 待 merge+套用 migration**：開團列表頁多選後「批次設定收單時間」（新 RPC `rpc_bulk_set_campaign_end_at`，同 tenant、僅 draft/open 可改、回傳變更筆數）PR [#287](https://github.com/lt-foods/new_erp/pull/287) open；merge 後貼 migration `20260618000040` 到 prod 才生效（無新表/enum）。
 
+> **出貨價格防呆（2026-06-11，楊小胖回報）**：成本/分店價未設定不能出倉 — 3 支出倉 RPC 守衛（wave 派貨/補貨直派/待派發批次，僅 hq_to_store）＋ `rpc_outbound` avg_cost=0 改以現行成本價計費（月結不再 0 元）＋ 派貨工作台缺價 pill 可直接補價。PR [#435](https://github.com/lt-foods/new_erp/pull/435) open、migration `20260705000000` **待套 prod（部署前先跑覆蓋率探測，見 PR 描述）**。詳見 [庫存模組](庫存模組)。
+
 ---
 
 ## 快速導覽
