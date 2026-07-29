@@ -15,7 +15,7 @@
 
 > **出貨價格防呆（2026-06-11，楊小胖回報）**：成本/分店價未設定不能出倉 — 3 支出倉 RPC 守衛（wave 派貨/補貨直派/待派發批次，僅 hq_to_store）＋ `rpc_outbound` avg_cost=0 改以現行成本價計費（月結不再 0 元）＋ 派貨工作台缺價 pill 可直接補價。PR [#435](https://github.com/lt-foods/new_erp/pull/435) open、migration `20260705000000` **待套 prod（部署前先跑覆蓋率探測，見 PR 描述）**。詳見 [庫存模組](庫存模組)。
 
-> **配送日改在總倉收件匣設定（2026-07-29）**：派貨工作台 `/wms/picking` 移除「配送日」選擇器，建撿貨單一律預設隔天；改到 `/hq/inbox?source=picking` 撿貨單 row 的「📅 配送日」chip 或 PickModal 標頭點日期即改（呼叫既有 `rpc_update_wave_date`，shipped/cancelled 唯讀）。無新 migration。PR [#554](https://github.com/lt-foods/new_erp/pull/554)。詳見 [庫存模組](庫存模組)。
+> **配送日改在總倉收件匣設定（2026-07-29）**：派貨工作台 `/wms/picking` 移除「配送日」選擇器，建撿貨單一律預設隔天；改到 `/hq/inbox?source=picking` 撿貨單 row 的「📅 配送日」chip 或 PickModal 標頭點日期即改（呼叫既有 `rpc_update_wave_date`，shipped/cancelled 唯讀）。無新 migration。PR [#554](https://github.com/lt-foods/new_erp/pull/554)；**批次設定配送日**（勾選多張一次改同一天）PR [#555](https://github.com/lt-foods/new_erp/pull/555)（疊在 #554 上，先 merge #554）。詳見 [庫存模組](庫存模組)。
 
 ---
 
